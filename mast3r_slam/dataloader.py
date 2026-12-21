@@ -243,10 +243,14 @@ class MP4Dataset(MonocularDataset):
             self.fps = self.cap.get(cv2.CAP_PROP_FPS)
             self.total_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
-        self.stride = config["dataset"]["subsample"]
+        self.subsample(config["dataset"]["subsample"])
+
+    def subsample(self, subsample):
+        self.stride = subsample
+        self.timestamps = np.arange(0, self.total_frames, self.stride) / self.fps
 
     def __len__(self):
-        return self.total_frames // self.stride
+        return len(self.timestamps)
 
     def read_img(self, idx):
         if HAS_TORCHCODEC:
@@ -260,8 +264,6 @@ class MP4Dataset(MonocularDataset):
                 raise ValueError("Failed to read image")
             img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         img = img.astype(self.dtype)
-        timestamp = idx / self.fps
-        self.timestamps.append(timestamp)
         return img
 
 
